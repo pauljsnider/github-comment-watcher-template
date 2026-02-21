@@ -1,0 +1,11 @@
+[Unit]
+Description=Run assistant GitHub watcher every 90 seconds
+
+[Timer]
+OnBootSec=60
+OnUnitActiveSec=90
+AccuracySec=15
+Unit=assistant-github-watcher.service
+
+[Install]
+WantedBy=timers.target

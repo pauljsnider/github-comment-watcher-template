@@ -1,0 +1,12 @@
+[Unit]
+Description=Assistant GitHub Comment Watcher
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/.config/assistant-watchers/github-app.env
+EnvironmentFile=%h/.config/assistant-watchers/slack.env
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/gh-comment-watcher-template/scripts/run-watchers.sh
+WorkingDirectory=%h/gh-comment-watcher-template
