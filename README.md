@@ -60,6 +60,8 @@ Configurable triggers:
 Loop prevention controls:
 - `BOT_LOGIN`
 - `BOT_LOGINS`
+- `IGNORE_BOT_AUTHORS=true`
+- `BOT_IGNORE_LOGINS`
 - `ALLOW_SELF_TRIGGER=false`
 
 If an event author matches bot identities, the watcher skips it.

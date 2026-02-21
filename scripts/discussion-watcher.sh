@@ -14,6 +14,8 @@ FRIEND_TAG="${FRIEND_TAG:-/collaborator}"
 FRIEND_REPLY_ON_AUTHOR="${FRIEND_REPLY_ON_AUTHOR:-false}"
 BOT_LOGIN="${BOT_LOGIN:-assistant[bot]}"
 BOT_LOGINS="${BOT_LOGINS:-assistant,assistant[bot]}"
+IGNORE_BOT_AUTHORS="${IGNORE_BOT_AUTHORS:-true}"
+BOT_IGNORE_LOGINS="${BOT_IGNORE_LOGINS:-collaborator,collaborator[bot]}"
 ALLOW_SELF_TRIGGER="${ALLOW_SELF_TRIGGER:-false}"
 MAX_EVENTS="${MAX_EVENTS:-20}"
 MAX_REPLIES_PER_24H="${MAX_REPLIES_PER_24H:-20}"
@@ -108,6 +110,23 @@ is_self_author() {
     [[ "$author" == "$b" ]] && return 0
   done
   [[ -n "$BOT_LOGIN" && "$author" == "$BOT_LOGIN" ]]
+}
+
+is_ignored_bot_author() {
+  local author="$1"
+  local author_lc bot_lc
+  [[ "$IGNORE_BOT_AUTHORS" == "true" ]] || return 1
+  author_lc="$(printf '%s' "$author" | tr '[:upper:]' '[:lower:]')"
+  if [[ "$author_lc" == *"[bot]" ]]; then
+    return 0
+  fi
+  IFS=',' read -r -a bots <<<"$BOT_IGNORE_LOGINS"
+  for b in "${bots[@]}"; do
+    bot_lc="$(printf '%s' "$b" | xargs | tr '[:upper:]' '[:lower:]')"
+    [[ -z "$bot_lc" ]] && continue
+    [[ "$author_lc" == "$bot_lc" ]] && return 0
+  done
+  return 1
 }
 
 quota_prune_locked() {
@@ -368,6 +387,12 @@ while IFS= read -r ev; do
   [[ "$matched" -eq 1 ]] || continue
 
   if is_self_author "$ev_author" && [[ "$ALLOW_SELF_TRIGGER" != "true" ]]; then
+    log "skip self-trigger event: repo=$ev_repo discussion=$ev_disc_num author=$ev_author id=$ev_id"
+    continue
+  fi
+
+  if is_ignored_bot_author "$ev_author"; then
+    log "skip bot-authored trigger: repo=$ev_repo discussion=$ev_disc_num author=$ev_author id=$ev_id"
     continue
   fi
 
